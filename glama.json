@@ -1,0 +1,8 @@
+{
+  "$schema": "https://glama.ai/mcp/schemas/server.json",
+  "maintainers": ["Kiraisgod1"],
+  "name": "kael-mcp-hub",
+  "description": "Freemium B2B Intelligence & Blockchain Verification MCP Server (SaaS Pricing, HN Signals, Tech-Stack SEO Auditor, Remote AI Jobs, GitHub Intel, USDT TRC20).",
+  "repository": "https://github.com/Kiraisgod1/kael-mcp-hub",
+  "homepage": "https://kiraisgod1.github.io/kael-mcp-hub/"
+}

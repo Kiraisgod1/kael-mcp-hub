@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "kael-mcp-hub": {
+      "command": "python",
+      "args": ["mcp_stdio.py"]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: kael-mcp-hub
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: USDT_TRC20_ADDRESS
+        sync: false
+      - key: KAEL_MASTER_API_KEY
+        sync: false
