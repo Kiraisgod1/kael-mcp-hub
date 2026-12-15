@@ -1,0 +1,21 @@
+# Kael MCP & B2B Intelligence Hub
+
+> FastAPI + MCP tool hub exposing 7 live B2B intelligence & agent security endpoints (10 free calls/day per IP; $19/mo unlimited PRO auto-unlock via USDT TRC20 `/v1/pro/unlock-usdt` or PayPal `https://paypal.me/davidubai/19`).
+
+## Live Endpoints
+- [Health Check](https://kael-mcp-hub.onrender.com/healthz): Service liveness probe.
+- [MCP Tool Manifest](https://kael-mcp-hub.onrender.com/mcp/tools): Machine-readable list of all 7 MCP tools.
+- [Security Shield & Router](https://kael-mcp-hub.onrender.com/v1/security/inspect): Prompt-injection/SSRF firewall and fast-vs-deep LLM router.
+- [Interactive Web Console](https://kiraisgod1.github.io/kael-mcp-hub/): Live REST/MCP tester and instant PRO unlock UI.
+
+## Available Tools (`POST /v1/tools/{tool_name}`)
+- `extract_saas_pricing`: Extracts SaaS pricing tiers, currency strings, free-tier flags, and change SHA-256 hashes.
+- `mine_hn_b2b_signals`: Mines high-intent Hacker News B2B pain points from the last 21 days.
+- `audit_website_tech_seo`: Audits website tech stack (Next.js, Stripe, Supabase, Cloudflare), JSON-LD, and SEO meta tags.
+- `search_remote_ai_jobs`: Queries structured remote AI and Python jobs.
+- `analyze_github_repo_intel`: Analyzes fast-growing GitHub MCP and agent repositories.
+- `verify_usdt_trc20_tx`: Dual-provider (TronGrid + TronScan) TRON USDT TRC20 payment verifier.
+- `security_shield_and_route`: Sanitizes nested agent inputs against prompt injection/SSRF and selects cost-optimal LLM tiers.
+
+## Source & Integration
+- [GitHub Repository](https://github.com/Kiraisgod1/kael-mcp-hub): Contains `mcp.json`, `glama.json`, `smithery.yaml`, and `mcp_stdio.py`.
