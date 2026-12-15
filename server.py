@@ -10,6 +10,8 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from llm_router import select_llm_route
+from security_guard import inspect_and_sanitize
 from tools_engine import (
     DEFAULT_WALLET,
     analyze_github_repo_intel,
@@ -89,6 +91,7 @@ TOOLS_META = [
     {"name": "search_remote_ai_jobs", "input": {"keywords": ["ai", "python"], "limit": 10}},
     {"name": "analyze_github_repo_intel", "input": {"query": "fastmcp OR mcp-server", "limit": 10}},
     {"name": "verify_usdt_trc20_tx", "input": {"txid": "64-hex-txid"}},
+    {"name": "security_shield_and_route", "input": {"prompt": "Summarize pricing shifts", "priority": "auto"}},
 ]
 
 
@@ -126,7 +129,13 @@ def list_tools():
 def run_tool(tool_name: str, payload: ToolPayload, request: Request, x_api_key: str | None = Header(default=None)):
     ip = request.client.host if request.client else "unknown"
     tier = _check_quota_or_key(ip, x_api_key)
-    args = payload.arguments or {}
+    guard = inspect_and_sanitize(payload.arguments or {})
+    if not guard["safe"]:
+        raise HTTPException(
+            status_code=400,
+            detail={"error": "Security guard blocked unsafe input", "reasons": guard["blocked_reasons"]},
+        )
+    args = guard["sanitized_args"] or {}
 
     if tool_name == "extract_saas_pricing":
         data = extract_saas_pricing(args.get("urls") or ["https://apify.com/pricing"])
@@ -140,10 +149,20 @@ def run_tool(tool_name: str, payload: ToolPayload, request: Request, x_api_key: 
         data = analyze_github_repo_intel(args.get("query", "fastmcp OR mcp-server"), int(args.get("limit", 10)))
     elif tool_name == "verify_usdt_trc20_tx":
         data = verify_usdt_trc20_tx(args.get("txid", ""), args.get("wallet", DEFAULT_WALLET))
+    elif tool_name == "security_shield_and_route":
+        route = select_llm_route(args.get("prompt", ""), args.get("priority", "auto"))
+        data = {"guard": {"safe": True, "risk_score": 0, "truncated_fields": guard["truncated_fields"]}, "route": route}
     else:
         raise HTTPException(status_code=404, detail=f"Unknown tool: {tool_name}")
 
     return {"ok": True, "tool": tool_name, "tier": tier, "count": len(data) if isinstance(data, list) else 1, "result": data}
+
+
+@app.post("/v1/security/inspect")
+def inspect_payload(payload: ToolPayload):
+    guard = inspect_and_sanitize(payload.arguments or {})
+    prompt = str((payload.arguments or {}).get("prompt", ""))
+    return {"guard": guard, "route": select_llm_route(prompt, str((payload.arguments or {}).get("priority", "auto")))}
 
 
 @app.post("/v1/pro/unlock-usdt")
