@@ -10,6 +10,7 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from compliance_receipt import build_eu_ai_act_receipt
 from llm_router import select_llm_route
 from security_guard import inspect_and_sanitize
 from tools_engine import (
@@ -92,6 +93,7 @@ TOOLS_META = [
     {"name": "analyze_github_repo_intel", "input": {"query": "fastmcp OR mcp-server", "limit": 10}},
     {"name": "verify_usdt_trc20_tx", "input": {"txid": "64-hex-txid"}},
     {"name": "security_shield_and_route", "input": {"prompt": "Summarize pricing shifts", "priority": "auto"}},
+    {"name": "generate_eu_ai_act_receipt", "input": {"input_text": "User prompt", "output_text": "AI response", "model_tier": "openai/gpt-oss-20b"}},
 ]
 
 
@@ -152,6 +154,14 @@ def run_tool(tool_name: str, payload: ToolPayload, request: Request, x_api_key: 
     elif tool_name == "security_shield_and_route":
         route = select_llm_route(args.get("prompt", ""), args.get("priority", "auto"))
         data = {"guard": {"safe": True, "risk_score": 0, "truncated_fields": guard["truncated_fields"]}, "route": route}
+    elif tool_name == "generate_eu_ai_act_receipt":
+        data = build_eu_ai_act_receipt(
+            input_text=str(args.get("input_text", "")),
+            output_text=str(args.get("output_text", "")),
+            model_tier=str(args.get("model_tier", "openai/gpt-oss-20b")),
+            guard_safe=True,
+            purpose=str(args.get("purpose", "B2B automated synthesis")),
+        )
     else:
         raise HTTPException(status_code=404, detail=f"Unknown tool: {tool_name}")
 
@@ -163,6 +173,23 @@ def inspect_payload(payload: ToolPayload):
     guard = inspect_and_sanitize(payload.arguments or {})
     prompt = str((payload.arguments or {}).get("prompt", ""))
     return {"guard": guard, "route": select_llm_route(prompt, str((payload.arguments or {}).get("priority", "auto")))}
+
+
+@app.post("/v1/compliance/eu-ai-act-receipt")
+def eu_ai_act_receipt(payload: ToolPayload):
+    args = payload.arguments or {}
+    guard = inspect_and_sanitize(args)
+    in_text = str(args.get("input_text", ""))
+    out_text = str(args.get("output_text", ""))
+    route = select_llm_route(in_text, str(args.get("priority", "auto")))
+    receipt = build_eu_ai_act_receipt(
+        input_text=in_text,
+        output_text=out_text,
+        model_tier=str(args.get("model_tier") or route["primary_model"]),
+        guard_safe=guard["safe"],
+        purpose=str(args.get("purpose", "B2B automated synthesis")),
+    )
+    return {"ok": True, "guard": {"safe": guard["safe"], "blocked_reasons": guard["blocked_reasons"]}, "receipt": receipt}
 
 
 @app.post("/v1/pro/unlock-usdt")
